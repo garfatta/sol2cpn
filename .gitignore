@@ -1,0 +1,14 @@
+# Compiled binaries / objects
+*.o
+*.obj
+*.out
+*.exe
+
+# Common build/output folders
+build/
+cmake-build-*/
+output/
+
+# Editor/OS junk
+.vscode/
+.DS_Store
