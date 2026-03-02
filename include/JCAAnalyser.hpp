@@ -1,8 +1,8 @@
 #ifndef SOL2CPN_JCAANALYSER_H_
 #define SOL2CPN_JCAANALYSER_H_
 
-#include "../include/nlohmann/json.hpp"
-#include "../include/Utils.hpp"
+#include "nlohmann/json.hpp"
+#include "Utils.hpp"
 #include "ASTNodes.hpp"
 
 namespace SOL2CPN {

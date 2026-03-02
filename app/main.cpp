@@ -3,12 +3,14 @@
 #include <sstream>
 #include <filesystem>
 
-#include "./include/nlohmann/json.hpp"
-#include "./src/JCAAnalyser.hpp"
-#include "./src/Constants.hpp"
-#include "./include/Utils.hpp"
-#include "./src/Translator.hpp"
-#include "./include/cli11/CLI11.hpp"
+#include "nlohmann/json.hpp"
+#include "cli11/CLI11.hpp"
+
+#include "JCAAnalyser.hpp"
+#include "Constants.hpp"
+#include "Utils.hpp"
+#include "Translator.hpp"
+
 
 using namespace SOL2CPN;
 using namespace std;

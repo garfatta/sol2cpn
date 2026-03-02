@@ -1,9 +1,10 @@
 #ifndef SOL2CPN_TRANSLATOR_H_
 #define SOL2CPN_TRANSLATOR_H_
 
-#include "../include/Helena.hpp"
-#include "../include/nlohmann/json.hpp"
+#include "Helena.hpp"
+#include "nlohmann/json.hpp"
 #include "ASTNodes.hpp"
+#include "Utils.hpp"
 #include <set>
 
 using namespace HELENA;

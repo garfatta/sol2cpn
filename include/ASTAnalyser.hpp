@@ -9,9 +9,9 @@
 #include <sstream>
 #include <string>
 
-#include "../include/nlohmann/json.hpp"
+#include "nlohmann/json.hpp"
 
-#include "../include/Utils.hpp"
+#include "Utils.hpp"
 #include "ASTNodes.hpp"
 
 namespace SOL2CPN {
