@@ -1,57 +1,94 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <filesystem>
 
 #include "./include/nlohmann/json.hpp"
 #include "./src/JCAAnalyser.hpp"
 #include "./src/Constants.hpp"
 #include "./include/Utils.hpp"
 #include "./src/Translator.hpp"
+#include "./include/cli11/CLI11.hpp"
 
 using namespace SOL2CPN;
 using namespace std;
+namespace fs = std::filesystem;
+
+static string read_all_text(const string& path) {
+    ifstream in(path);
+    if (!in) return {};
+    ostringstream ss;
+    ss << in.rdbuf();
+    return ss.str();
+}
 
 int main(int argc, char** argv){
-	string ast_json_file_name = "./test/blindAuction.sol_json.ast";
-	string output_file_name = "./output/blinAuction.lna";
+	CLI::App app{"Sol2CPN - Translate Solidity AST JSON to CPN (.lna)"};
 
-	ifstream ast_json_file_stream(ast_json_file_name);
+	string ast_json_file_name;
+	string output_file_name;
 
-	string new_line;
-	string ast_json_content;
+	// Required flag: --json-ast <path>
+    app.add_option("--ast-compact-json", ast_json_file_name, "Path to the ast compact json file")
+        ->required()
+        ->check(CLI::ExistingFile);
 
-	while (getline(ast_json_file_stream, new_line)) {
-		ast_json_content = ast_json_content + new_line + "\n";
-	}
+	// Optional flag: --output <path>
+    app.add_option("--output", output_file_name, "Output .lna file path (optional - if omitted, writes next to input as <input_stem>.lna)");
 
-	if (ast_json_content != "") {
-		
-		nlohmann::json ast_json = nlohmann::json::parse(ast_json_content);
+	CLI11_PARSE(app, argc, argv);
 
-		std::cout << "start analyse ast-json-compact file !!!\n";
-		JCAAnalyser jca_analyser(ast_json);
-		RootNodePtr root_node = jca_analyser.analyse();
-		std::cout << "end analyse ast-json-compact file !!!\n";
-
-		std::cout << "start translate !!!\n";
-		Translator nettranslator(root_node);
-		string new_source = nettranslator.translate();
-		std::cout << "Translate done. start generate file out.... !!!\n";
-
-		if (output_file_name != "") {
-			ofstream output_file_stream(output_file_name);
-			output_file_stream << new_source;
-			output_file_stream.close();
-			cout << "lna file generated in " << output_file_name << " directory: SUCESS" << endl;
-		}
-		else {
-			cout << "lna file generated in " << output_file_name << " directory: FAILURE" << endl;
-		}
+	// Default output: same folder as input, same name, .lna
+    if (output_file_name.empty()) {
+        fs::path in(ast_json_file_name);
+        output_file_name = (in.parent_path() / (in.stem().string() + ".lna")).string();
     }
-    
-    ast_json_file_stream.close();
 
-    exit(ErrorCode::SUCCESS);
+	// Read input
+    string ast_json_content = read_all_text(ast_json_file_name);
+    if (ast_json_content.empty()) {
+        cerr << "Error: could not read input file or it is empty: " << ast_json_file_name << "\n";
+        return static_cast<int>(ErrorCode::JSON_AST_FILE_NOT_PROVIDED);
+    }
 
-    return 0;
+	// Parse JSON
+    nlohmann::json ast_json;
+    try {
+        ast_json = nlohmann::json::parse(ast_json_content);
+    } catch (const std::exception& e) {
+        cerr << "Error: JSON parse failed for " << ast_json_file_name << "\n"
+                  << "Reason: " << e.what() << "\n";
+        return static_cast<int>(ErrorCode::JSON_AST_FILE_PARSING_ERROR);
+    }
+
+	// Analyse + translate
+    cout << "Start analysing AST JSON: " << ast_json_file_name << "\n";
+    JCAAnalyser jca_analyser(ast_json);
+    RootNodePtr root_node = jca_analyser.analyse();
+    cout << "End analysis.\n";
+
+    cout << "Start translating...\n";
+    Translator nettranslator(root_node);
+    string new_source = nettranslator.translate();
+    cout << "End translation.\n";
+
+	// Ensure output folder exists
+    fs::path outp(output_file_name);
+    if (!outp.parent_path().empty()) {
+        std::error_code ec;
+        fs::create_directories(outp.parent_path(), ec);
+    }
+
+	// Write output
+    ofstream output_file_stream(output_file_name);
+    if (!output_file_stream) {
+        cerr << "Error: could not create output file: " << output_file_name << "\n";
+        return static_cast<int>(ErrorCode::LNA_FILE_CREATION_ERROR);
+    }
+
+	output_file_stream << new_source;
+    output_file_stream.close();
+
+	cout << "LNA file generated: " << output_file_name << "\n";
+    return static_cast<int>(ErrorCode::SUCCESS);
 }
